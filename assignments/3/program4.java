@@ -1,0 +1,16 @@
+import java.util.*;
+class IfDemo{
+	public static void main(String[] args){
+		Scanner sc=new Scanner(System.in);
+		System.out.println("Enter Number: ");
+		char ch=sc.next().charAt(0);
+		if(ch>='a'&&ch<='z'){
+			System.out.println(ch+" is a lowercase number.");
+		}else if(ch>='A'&&ch<='Z'){
+			System.out.println(ch+" is a uppercase number.");
+		}else{
+			System.out.println(ch+" is a invalid input");
+		}
+	}
+}
+
