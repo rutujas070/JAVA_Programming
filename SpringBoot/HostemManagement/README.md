@@ -8,7 +8,7 @@ HostelEase is a role-based web application that digitizes hostel operations by p
 
 ## 🎥 Demo Video
 
-
+https://github.com/rutujas070/JAVA_Programming/issues/1
 
 ## ✨ Key Features
 
