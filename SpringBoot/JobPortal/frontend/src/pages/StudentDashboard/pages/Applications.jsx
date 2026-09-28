@@ -1,79 +1,99 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
-import ApplicationCard from "../components/ApplicationCard";
+import { api } from "../../../api";
 
-const SApplications = () => {
-  return (
-    <div className="student-page">
+export default function SApplications() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-      <Header
-        title="My Applications"
-        description="Track the status and history of your job applications."
-      />
+    const loadApplications = async () => {
+        try {
+            setError("");
+            const data = await api.get("/candidate/applications");
+            setItems(data);
+        } catch (e) {
+            console.error("Failed to load applications:", e);
+            setError(e?.message || "Failed to load applications.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
+    useEffect(() => {
+        loadApplications();
+    }, []);
 
-      <div className="application-tabs">
+    const getStatusClass = (status) => {
+        switch (status?.toUpperCase()) {
+            case "SELECTED":
+                return "application-status selected";
 
-        <button className="active">
-          All
-        </button>
+            case "SHORTLISTED":
+                return "application-status shortlisted";
 
-        <button>
-          Pending
-        </button>
+            case "REJECTED":
+                return "application-status rejected";
 
-        <button>
-          Shortlisted
-        </button>
+            case "PENDING":
+                return "application-status pending";
 
-        <button>
-          Rejected
-        </button>
+            default:
+                return "application-status";
+        }
+    };
 
-      </div>
+    return (
+        <div className="student-page">
+            <Header
+                title="My Applications"
+                description="Track the status and history of your job applications."
+            />
 
+            <div className="student-list">
 
-      <div className="student-list">
+                {error && (
+                    <div className="student-card">
+                        <p>{error}</p>
+                    </div>
+                )}
 
-        <ApplicationCard
-          job="Java Developer"
-          company="Tech Solutions"
-          date="20 Aug 2026"
-          status="Shortlisted"
-        />
+                {loading ? (
+                    <div className="student-card">
+                        <p>Loading applications...</p>
+                    </div>
+                ) : items.length > 0 ? (
+                    items.map((a) => (
+                        <div className="student-card" key={a.id}>
 
-        <ApplicationCard
-          job="React Developer"
-          company="Digital Labs"
-          date="18 Aug 2026"
-          status="Pending"
-        />
+                            <h3>{a.job?.title}</h3>
 
-        <ApplicationCard
-          job="Software Engineer"
-          company="Innovate Labs"
-          date="15 Aug 2026"
-          status="Rejected"
-        />
+                            <p>
+                                {a.job?.company}
+                                {" • "}
+                                Applied{" "}
+                                {a.appliedAt
+                                    ? new Date(
+                                          a.appliedAt
+                                      ).toLocaleDateString()
+                                    : ""}
+                            </p>
 
-      </div>
+                            <strong className={getStatusClass(a.status)}>
+                                {a.status}
+                            </strong>
 
+                        </div>
+                    ))
+                ) : (
+                    <div className="student-card">
+                        <p>No applications yet.</p>
+                    </div>
+                )}
 
-      <div className="student-card">
+            </div>
+        </div>
+    );
+}
 
-        <h2>
-          Application History
-        </h2>
-
-        <p>
-          You have submitted 12 applications so far.
-        </p>
-
-      </div>
-
-    </div>
-  );
-};
-
-export default SApplications;

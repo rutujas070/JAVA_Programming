@@ -1,232 +1,176 @@
-import React from "react";
-
+import React, { useEffect, useState } from "react";
 import DashboardHeader from "../components/DashboardHeader";
+import { api } from "../../../api";
 
+export default function RInterviews() {
+    const [items, setItems] = useState([]);
+    const [msg, setMsg] = useState("");
 
-const RInterviews = () => {
+    const load = async () => {
+        try {
+            setMsg("");
 
-  const interviews = [
-    {
-      id: 1,
-      candidate: "Aman Patil",
-      job: "Java Spring Boot Developer",
-      date: "22",
-      month: "AUG",
-      time: "10:30 AM",
-      type: "Online"
-    },
-
-    {
-      id: 2,
-      candidate: "Riya Sharma",
-      job: "Java Spring Boot Developer",
-      date: "24",
-      month: "AUG",
-      time: "02:00 PM",
-      type: "Technical"
-    },
-
-    {
-      id: 3,
-      candidate: "Sneha Kulkarni",
-      job: "Full Stack Developer",
-      date: "26",
-      month: "AUG",
-      time: "11:00 AM",
-      type: "HR Round"
-    }
-  ];
-
-
-  return (
-    <>
-
-      <DashboardHeader
-        title="Interviews"
-        description="Schedule and manage candidate interviews."
-        buttonText="Add Interview"
-        buttonAction={() =>
-          alert(
-            "Interview form will open here."
-          )
+            const data = await api.get("/recruiter/interviews");
+            setItems(data);
+        } catch (e) {
+            console.error("Failed to load interviews:", e);
+            setItems([]);
+            setMsg(e?.message || "Failed to load interviews.");
         }
-      />
+    };
 
+    useEffect(() => {
+        load();
+    }, []);
 
-      {/* Upcoming Interviews */}
+    const handleSelect = async (id) => {
+        try {
+            // This will be connected to your existing InterviewRequest
+            // after matching the exact backend fields.
+            await api.put(`/recruiter/interviews/${id}`, {
+                status: "SELECTED"
+            });
 
-      <div className="dashboard-card">
+            await load();
+        } catch (e) {
+            console.error("Failed to select candidate:", e);
+            setMsg(e?.message || "Failed to select candidate.");
+        }
+    };
 
-        <div className="dashboard-card-header">
+    const handleReject = async (id) => {
+        try {
+            // This will be connected to your existing InterviewRequest
+            // after matching the exact backend fields.
+            await api.put(`/recruiter/interviews/${id}`, {
+                status: "REJECTED"
+            });
 
-          <div>
+            await load();
+        } catch (e) {
+            console.error("Failed to reject candidate:", e);
+            setMsg(e?.message || "Failed to reject candidate.");
+        }
+    };
 
-            <h2>
-              Upcoming Interviews
-            </h2>
+    return (
+        <>
+            <DashboardHeader
+                title="Interviews"
+                description="Schedule and manage candidate interviews."
+            />
 
-            <p>
-              Scheduled candidate interviews
-            </p>
+            <div className="dashboard-card">
 
-          </div>
-
-          <span className="status-badge status-active">
-            {interviews.length} Upcoming
-          </span>
-
-        </div>
-
-
-        <div className="interview-list">
-
-          {interviews.map(
-            (interview) => (
-
-              <div
-                className="interview-item"
-                key={interview.id}
-              >
-
-                <div className="interview-date">
-
-                  <strong>
-                    {interview.date}
-                  </strong>
-
-                  <small>
-                    {interview.month}
-                  </small>
-
+                <div className="dashboard-card-header">
+                    <div>
+                        <h2>Upcoming Interviews</h2>
+                        <p>Scheduled candidate interviews</p>
+                    </div>
                 </div>
 
+                {msg && (
+                    <p className="dashboard-message">
+                        {msg}
+                    </p>
+                )}
 
-                <div className="interview-info">
+                <div className="interview-list">
 
-                  <h3>
-                    {interview.candidate}
-                  </h3>
+                    {items.map((i) => (
 
-                  <p>
-                    {interview.job}
-                    {" • "}
-                    {interview.time}
-                  </p>
+                        <div className="interview-item" key={i.id}>
 
-                  <span className="interview-type">
-                    {interview.type}
-                  </span>
+                            <div className="interview-date">
+                                <strong>
+                                    {i.scheduledAt
+                                        ? new Date(
+                                              i.scheduledAt
+                                          ).getDate()
+                                        : "-"}
+                                </strong>
+
+                                <small>
+                                    {i.scheduledAt
+                                        ? new Date(
+                                              i.scheduledAt
+                                          ).toLocaleString("en", {
+                                              month: "short",
+                                          })
+                                        : ""}
+                                </small>
+                            </div>
+
+                            <div className="interview-info">
+
+                                <h3>
+                                    {i.application?.candidate?.name ||
+                                        "Candidate"}
+                                </h3>
+
+                                <p>
+                                    {i.application?.job?.title ||
+                                        "Job"}{" "}
+                                    •{" "}
+                                    {i.scheduledAt
+                                        ? new Date(
+                                              i.scheduledAt
+                                          ).toLocaleString()
+                                        : "Not scheduled"}
+                                </p>
+
+                                <span className="interview-type">
+                                    {i.interviewType || "Interview"}
+                                </span>
+
+                                {i.status && (
+                                    <span
+                                        className={`interview-status ${
+                                            i.status === "SELECTED"
+                                                ? "selected"
+                                                : i.status === "REJECTED"
+                                                ? "rejected"
+                                                : "pending"
+                                        }`}
+                                    >
+                                        {i.status}
+                                    </span>
+                                )}
+
+                            </div>
+
+                            <div className="interview-actions">
+
+                                <button
+                                    className="small-btn success"
+                                    onClick={() =>
+                                        handleSelect(i.id)
+                                    }
+                                >
+                                    Select
+                                </button>
+
+                                <button
+                                    className="small-btn danger"
+                                    onClick={() =>
+                                        handleReject(i.id)
+                                    }
+                                >
+                                    Reject
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    ))}
+
+                    {!items.length && !msg && (
+                        <p>No interviews scheduled.</p>
+                    )}
 
                 </div>
-
-
-                <div className="applicant-actions">
-
-                  <button
-                    className="small-btn"
-                    onClick={() =>
-                      alert(
-                        "Edit interview"
-                      )
-                    }
-                  >
-                    Edit
-                  </button>
-
-
-                  <button
-                    className="small-btn"
-                    onClick={() =>
-                      alert(
-                        "Add feedback"
-                      )
-                    }
-                  >
-                    Feedback
-                  </button>
-
-                </div>
-
-              </div>
-
-            )
-          )}
-
-        </div>
-
-      </div>
-
-
-      {/* Interview Result */}
-
-      <div
-        className="dashboard-card"
-        style={{
-          marginTop: "22px"
-        }}
-      >
-
-        <div className="dashboard-card-header">
-
-          <div>
-
-            <h2>
-              Interview Result
-            </h2>
-
-            <p>
-              Update candidate result after interview
-            </p>
-
-          </div>
-
-        </div>
-
-
-        <div className="feedback-box">
-
-          <h3>
-            Interview Feedback
-          </h3>
-
-          <textarea
-            placeholder="Write your interview feedback..."
-          />
-
-
-          <div className="result-actions">
-
-            <button
-              className="hire-btn"
-              onClick={() =>
-                alert(
-                  "Candidate marked as Hired"
-                )
-              }
-            >
-              ✓ Hire Candidate
-            </button>
-
-
-            <button
-              className="reject-btn"
-              onClick={() =>
-                alert(
-                  "Candidate rejected"
-                )
-              }
-            >
-              ✕ Reject Candidate
-            </button>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </>
-  );
-};
-
-export default RInterviews;
+            </div>
+        </>
+    );
+}

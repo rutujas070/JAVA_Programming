@@ -1,201 +1,188 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
+import { api } from "../../../api";
 
-const Recruiters = () => {
+export default function Recruiters() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState("");
 
-  const recruiters = [
-    {
-      id: 1,
-      name: "Tech Solutions Pvt Ltd",
-      email: "hr@techsolutions.com",
-      jobs: 24,
-      status: "Approved"
-    },
-    {
-      id: 2,
-      name: "Innovate Systems",
-      email: "hr@innovate.com",
-      jobs: 12,
-      status: "Pending"
-    },
-    {
-      id: 3,
-      name: "Global Technologies",
-      email: "hr@globaltech.com",
-      jobs: 18,
-      status: "Approved"
-    },
-    {
-      id: 4,
-      name: "Startup Labs",
-      email: "hr@startuplabs.com",
-      jobs: 7,
-      status: "Blocked"
-    }
-  ];
+    const load = async () => {
+        try {
+            setLoading(true);
+            setMessage("");
 
+            const data = await api.get("/admin/recruiters");
 
-  return (
-    <div className="admin-page">
+            console.log("Recruiters API response:", data);
 
-      <Header
-        title="Recruiter Management"
-        description="Approve, block and manage recruiters."
-      />
+            setItems(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error("Failed to load recruiters:", error);
 
+            setItems([]);
+            setMessage(
+                error?.message || "Failed to load recruiters."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
-      <div className="admin-small-stats">
+    useEffect(() => {
+        load();
+    }, []);
 
-        <div>
-          <span>Total Recruiters</span>
-          <strong>186</strong>
-        </div>
+    const toggle = async (id, enabled) => {
+        try {
+            setMessage("");
 
-        <div>
-          <span>Approved</span>
-          <strong>158</strong>
-        </div>
+            await api.patch(
+                `/admin/users/${id}/status?enabled=${enabled}`
+            );
 
-        <div>
-          <span>Pending Approval</span>
-          <strong>12</strong>
-        </div>
+            await load();
+        } catch (error) {
+            console.error(
+                "Failed to change recruiter status:",
+                error
+            );
 
-        <div>
-          <span>Blocked</span>
-          <strong>16</strong>
-        </div>
+            setMessage(
+                error?.message ||
+                    "Failed to change recruiter status."
+            );
+        }
+    };
 
-      </div>
+    return (
+        <div className="admin-page">
 
+            <Header
+                title="Recruiter Management"
+                description="View and manage registered recruiters."
+            />
 
-      <div className="admin-toolbar">
+            <div className="admin-table-card">
 
-        <input
-          type="text"
-          placeholder="Search recruiter..."
-        />
-
-        <select>
-          <option>All Recruiters</option>
-          <option>Approved</option>
-          <option>Pending</option>
-          <option>Blocked</option>
-        </select>
-
-      </div>
-
-
-      <div className="admin-table-card">
-
-        <div className="admin-table-wrapper">
-
-          <table className="admin-table">
-
-            <thead>
-
-              <tr>
-                <th>Company</th>
-                <th>Email</th>
-                <th>Total Jobs</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              {recruiters.map((recruiter) => (
-
-                <tr key={recruiter.id}>
-
-                  <td>
-
-                    <div className="admin-user-cell">
-
-                      <div className="admin-company-avatar">
-                        {recruiter.name
-                          .substring(0, 2)
-                          .toUpperCase()}
-                      </div>
-
-                      <strong>
-                        {recruiter.name}
-                      </strong>
-
+                {message && (
+                    <div className="admin-error-message">
+                        {message}
                     </div>
+                )}
 
-                  </td>
+                <div className="admin-table-wrapper">
 
+                    <table className="admin-table">
 
-                  <td>
-                    {recruiter.email}
-                  </td>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
+                        <tbody>
 
-                  <td>
-                    {recruiter.jobs}
-                  </td>
+                            {loading ? (
+                                <tr>
+                                    <td
+                                        colSpan="4"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        Loading recruiters...
+                                    </td>
+                                </tr>
+                            ) : items.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan="4"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        No recruiters found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                items.map((u) => {
 
+                                    const name =
+                                        u?.name || "Unknown";
 
-                  <td>
+                                    const email =
+                                        u?.email || "-";
 
-                    <span
-                      className={
-                        recruiter.status === "Approved"
-                          ? "admin-status active"
-                          : recruiter.status === "Pending"
-                          ? "admin-status pending"
-                          : "admin-status inactive"
-                      }
-                    >
-                      {recruiter.status}
-                    </span>
+                                    const enabled =
+                                        Boolean(u?.enabled);
 
-                  </td>
+                                    return (
+                                        <tr key={u.id}>
 
+                                            <td>
+                                                {name}
+                                            </td>
 
-                  <td>
+                                            <td>
+                                                {email}
+                                            </td>
 
-                    <div className="admin-action-buttons">
+                                            <td>
+                                                <span
+                                                    className={
+                                                        enabled
+                                                            ? "admin-status active"
+                                                            : "admin-status inactive"
+                                                    }
+                                                >
+                                                    {enabled
+                                                        ? "Active"
+                                                        : "Inactive"}
+                                                </span>
+                                            </td>
 
-                      <button className="view">
-                        View
-                      </button>
+                                            <td>
+                                                <div className="admin-action-buttons">
 
-                      <button className="edit">
-                        {recruiter.status === "Pending"
-                          ? "Approve"
-                          : recruiter.status === "Blocked"
-                          ? "Unblock"
-                          : "Block"}
-                      </button>
+                                                    <button
+                                                        type="button"
+                                                        className="edit"
+                                                        onClick={() =>
+                                                            toggle(
+                                                                u.id,
+                                                                !enabled
+                                                            )
+                                                        }
+                                                    >
+                                                        {enabled
+                                                            ? "Deactivate"
+                                                            : "Activate"}
+                                                    </button>
 
-                      <button className="job">
-                        Jobs
-                      </button>
+                                                </div>
+                                            </td>
 
-                    </div>
+                                        </tr>
+                                    );
+                                })
+                            )}
 
-                  </td>
+                        </tbody>
 
-                </tr>
+                    </table>
 
-              ))}
+                </div>
 
-            </tbody>
-
-          </table>
+            </div>
 
         </div>
+    );
+}
 
-      </div>
-
-    </div>
-  );
-};
-
-export default Recruiters;

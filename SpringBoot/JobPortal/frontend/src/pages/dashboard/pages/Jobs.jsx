@@ -1,198 +1,103 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardHeader from "../components/DashboardHeader";
+import { api } from "../../../api";
 
+const RJobs = () => {
+    const [jobs, setJobs] = useState([]);
+    const [msg, setMsg] = useState("");
 
-const RJobs = ({
-}) => {
+    const nav = useNavigate();
 
-      const navigate = useNavigate();
-  const jobs = [
-    {
-      id: 1,
-      title: "Java Spring Boot Developer",
-      company: "TechNova Solutions",
-      location: "Pune, Maharashtra",
-      salary: "₹6 - 10 LPA",
-      experience: "1 - 3 Years",
-      applicants: 24,
-      status: "Active",
-      type: "Full Time"
-    },
+    const load = async () => {
+        try {
+            setMsg("");
 
-    {
-      id: 2,
-      title: "React JS Developer",
-      company: "WebCraft Technologies",
-      location: "Mumbai, Maharashtra",
-      salary: "₹5 - 8 LPA",
-      experience: "0 - 2 Years",
-      applicants: 18,
-      status: "Active",
-      type: "Full Time"
-    },
-
-    {
-      id: 3,
-      title: "Flutter Developer",
-      company: "AppWorks Pvt Ltd",
-      location: "Remote",
-      salary: "₹4 - 7 LPA",
-      experience: "0 - 2 Years",
-      applicants: 31,
-      status: "Closed",
-      type: "Full Time"
-    }
-  ];
-
-
-  return (
-    <>
-
-      <DashboardHeader
-        title="My Jobs"
-        description="View and manage all your posted jobs."
-        buttonText="Post New Job"
-        buttonAction={() =>
-          navigate("/addjob")
+            const data = await api.get("/recruiter/jobs");
+            setJobs(data);
+        } catch (e) {
+            console.error("Failed to load jobs:", e);
+            setJobs([]);
+            setMsg(e?.message || "Failed to load jobs.");
         }
-      />
+    };
 
+    useEffect(() => {
+        load();
+    }, []);
 
-      <div className="dashboard-card">
+    const del = async (id) => {
+        if (!confirm("Delete this job?")) return;
 
-        <div className="dashboard-card-header">
+        try {
+            await api.del(`/recruiter/jobs/${id}`);
+            await load();
+        } catch (e) {
+            console.error("Failed to delete job:", e);
+            setMsg(e?.message || "Failed to delete job.");
+        }
+    };
 
-          <div>
+    return (
+        <>
+            <DashboardHeader
+                title="My Jobs"
+                description="Create, update and manage your job vacancies."
+                buttonText="Post Job"
+                buttonAction={() => nav("/addjob")}
+            />
 
-            <h2>
-              All Jobs
-            </h2>
+            {msg && <p>{msg}</p>}
 
-            <p>
-              {jobs.length} jobs available
-            </p>
+            <div className="dashboard-card">
+                <div className="job-list">
+                    {jobs.map((j) => (
+                        <div className="job-item" key={j.id}>
+                            <div className="job-info">
+                                <div className="job-title-row">
+                                    <h3>{j.title}</h3>
 
-          </div>
+                                    <span className="status-badge status-active">
+                                        {j.status}
+                                    </span>
+                                </div>
 
-        </div>
+                                <div className="job-company">
+                                    {j.company}
+                                </div>
 
+                                <div className="job-meta">
+                                    <span>📍 {j.location}</span>
+                                    <span>💰 {j.salary}</span>
+                                    <span>💼 {j.jobType}</span>
+                                </div>
+                            </div>
 
-        <div className="job-list">
+                            <div className="job-actions">
+                                <button
+                                    className="small-btn"
+                                    onClick={() => nav("/applicants")}
+                                >
+                                    Applicants
+                                </button>
 
-          {jobs.map((job) => (
-
-            <div
-              className="job-item"
-              key={job.id}
-            >
-
-              <div className="job-info">
-
-                <div className="job-title-row">
-
-                  <h3>
-                    {job.title}
-                  </h3>
-
-                  <span
-                    className={
-                      job.status === "Active"
-                        ? "status-badge status-active"
-                        : "status-badge status-closed"
-                    }
-                  >
-                    {job.status}
-                  </span>
-
+                                <button
+                                    className="icon-btn delete"
+                                    onClick={() => del(j.id)}
+                                >
+                                    🗑
+                                </button>
+                            </div>
+                        </div>
+                    ))}
                 </div>
 
-
-                <div className="job-company">
-                  {job.company}
-                </div>
-
-
-                <div className="job-meta">
-
-                  <span>
-                    📍 {job.location}
-                  </span>
-
-                  <span>
-                    💰 {job.salary}
-                  </span>
-
-                  <span>
-                    💼 {job.type}
-                  </span>
-
-                  <span>
-                    👥 {job.applicants} Applicants
-                  </span>
-
-                </div>
-
-              </div>
-
-
-              <div className="job-actions">
-
-                <button
-                  className="small-btn"
-                  onClick={() =>
-                    alert(
-                      `View ${job.title}`
-                    )
-                  }
-                >
-                  View
-                </button>
-
-
-                <button
-                  className="small-btn"
-                  onClick={() =>
-                    navigate("/addjob")
-                  }
-                >
-                  Edit
-                </button>
-
-
-                <button
-                  className="small-btn"
-                  onClick={() =>
-                    navigate("/applicants")
-                  }
-                >
-                  Applicants
-                </button>
-
-
-                <button
-                  className="icon-btn delete"
-                  onClick={() =>
-                    alert(
-                      `Delete ${job.title}?`
-                    )
-                  }
-                >
-                  🗑
-                </button>
-
-              </div>
-
+                {!jobs.length && (
+                    <p>No jobs posted yet.</p>
+                )}
             </div>
-
-          ))}
-
-        </div>
-
-      </div>
-
-    </>
-  );
+        </>
+    );
 };
 
 export default RJobs;

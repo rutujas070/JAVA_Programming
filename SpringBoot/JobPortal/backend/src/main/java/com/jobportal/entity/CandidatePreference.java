@@ -12,20 +12,21 @@ import lombok.*;
 @Builder
 public class CandidatePreference {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+ @Id
+ @GeneratedValue(strategy = GenerationType.IDENTITY)
+ private Long id;
 
-    @Column(name = "preferred_job_role")
-    private String preferredJobRole;
+ @OneToOne(fetch = FetchType.EAGER)
+ @JoinColumn(
+         name = "candidate_id",
+         unique = true,
+         nullable = false
+ )
+ private CandidateProfile candidateProfile;
 
-    private String location;
+ private String preferredJobRole;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "candidate_profile_id",
-            nullable = false,
-            unique = true
-    )
-    private CandidateProfile candidateProfile;
+ private String location;
+
+ private String jobType;
 }

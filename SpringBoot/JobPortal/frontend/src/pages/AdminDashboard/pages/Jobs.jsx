@@ -1,212 +1,190 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
+import { api } from "../../../api";
 
-const Jobs = () => {
+export default function Jobs() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState("");
 
-  const jobs = [
-    {
-      id: 1,
-      title: "Java Developer",
-      company: "Tech Solutions",
-      location: "Pune",
-      applicants: 86,
-      status: "Approved"
-    },
-    {
-      id: 2,
-      title: "React Developer",
-      company: "Innovate Systems",
-      location: "Mumbai",
-      applicants: 52,
-      status: "Pending"
-    },
-    {
-      id: 3,
-      title: "Flutter Developer",
-      company: "Global Technologies",
-      location: "Bangalore",
-      applicants: 74,
-      status: "Approved"
-    },
-    {
-      id: 4,
-      title: "Data Analyst",
-      company: "Startup Labs",
-      location: "Pune",
-      applicants: 31,
-      status: "Reported"
-    }
-  ];
+    const load = async () => {
+        try {
+            setLoading(true);
+            setMessage("");
 
+            const data = await api.get("/admin/jobs");
 
-  return (
-    <div className="admin-page">
+            console.log("Admin jobs API response:", data);
 
-      <Header
-        title="Job Management"
-        description="Approve, reject and manage jobs posted by recruiters."
-      />
+            setItems(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error("Failed to load jobs:", error);
 
+            setItems([]);
+            setMessage(
+                error?.message || "Failed to load jobs."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
-      <div className="admin-small-stats">
+    useEffect(() => {
+        load();
+    }, []);
 
-        <div>
-          <span>Total Jobs</span>
-          <strong>842</strong>
-        </div>
+    const del = async (id) => {
+        const confirmed = window.confirm("Delete job?");
 
-        <div>
-          <span>Approved Jobs</span>
-          <strong>764</strong>
-        </div>
+        if (!confirmed) {
+            return;
+        }
 
-        <div>
-          <span>Pending Jobs</span>
-          <strong>54</strong>
-        </div>
+        try {
+            setMessage("");
 
-        <div>
-          <span>Reported Jobs</span>
-          <strong>24</strong>
-        </div>
+            await api.del(`/admin/jobs/${id}`);
 
-      </div>
+            await load();
+        } catch (error) {
+            console.error("Failed to delete job:", error);
 
+            setMessage(
+                error?.message || "Failed to delete job."
+            );
+        }
+    };
 
-      <div className="admin-toolbar">
+    return (
+        <div className="admin-page">
 
-        <input
-          type="text"
-          placeholder="Search job..."
-        />
+            <Header
+                title="Job Management"
+                description="View and manage all posted jobs."
+            />
 
-        <select>
-          <option>All Jobs</option>
-          <option>Approved</option>
-          <option>Pending</option>
-          <option>Reported</option>
-        </select>
+            <div className="admin-table-card">
 
-        <select>
-          <option>All Locations</option>
-          <option>Pune</option>
-          <option>Mumbai</option>
-          <option>Bangalore</option>
-        </select>
-
-      </div>
-
-
-      <div className="admin-table-card">
-
-        <div className="admin-table-wrapper">
-
-          <table className="admin-table">
-
-            <thead>
-
-              <tr>
-                <th>Job</th>
-                <th>Company</th>
-                <th>Location</th>
-                <th>Applicants</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              {jobs.map((job) => (
-
-                <tr key={job.id}>
-
-                  <td>
-
-                    <strong className="admin-job-title">
-                      {job.title}
-                    </strong>
-
-                  </td>
-
-
-                  <td>
-                    {job.company}
-                  </td>
-
-
-                  <td>
-                    {job.location}
-                  </td>
-
-
-                  <td>
-                    {job.applicants}
-                  </td>
-
-
-                  <td>
-
-                    <span
-                      className={
-                        job.status === "Approved"
-                          ? "admin-status active"
-                          : job.status === "Pending"
-                          ? "admin-status pending"
-                          : "admin-status reported"
-                      }
-                    >
-                      {job.status}
-                    </span>
-
-                  </td>
-
-
-                  <td>
-
-                    <div className="admin-action-buttons">
-
-                      <button className="view">
-                        View
-                      </button>
-
-                      {job.status === "Pending" && (
-                        <button className="edit">
-                          Approve
-                        </button>
-                      )}
-
-                      {job.status === "Reported" && (
-                        <button className="edit">
-                          Review
-                        </button>
-                      )}
-
-                      <button className="delete">
-                        Delete
-                      </button>
-
+                {message && (
+                    <div className="admin-error-message">
+                        {message}
                     </div>
+                )}
 
-                  </td>
+                <div className="admin-table-wrapper">
 
-                </tr>
+                    <table className="admin-table">
 
-              ))}
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
-            </tbody>
+                        <tbody>
 
-          </table>
+                            {loading ? (
+                                <tr>
+                                    <td
+                                        colSpan="5"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        Loading jobs...
+                                    </td>
+                                </tr>
+                            ) : items.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan="5"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        No jobs found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                items.map((j) => {
+
+                                    const title =
+                                        j?.title || "-";
+
+                                    const company =
+                                        j?.company || "-";
+
+                                    const location =
+                                        j?.location || "-";
+
+                                    const status =
+                                        j?.status || "-";
+
+                                    return (
+                                        <tr key={j.id}>
+
+                                            <td>
+                                                {title}
+                                            </td>
+
+                                            <td>
+                                                {company}
+                                            </td>
+
+                                            <td>
+                                                {location}
+                                            </td>
+
+                                            <td>
+                                                <span
+                                                    className={
+                                                        status.toUpperCase() ===
+                                                        "ACTIVE"
+                                                            ? "admin-status active"
+                                                            : "admin-status inactive"
+                                                    }
+                                                >
+                                                    {status}
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <div className="admin-action-buttons">
+
+                                                    <button
+                                                        type="button"
+                                                        className="delete"
+                                                        onClick={() =>
+                                                            del(j.id)
+                                                        }
+                                                    >
+                                                        Delete
+                                                    </button>
+
+                                                </div>
+                                            </td>
+
+                                        </tr>
+                                    );
+                                })
+                            )}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
 
         </div>
+    );
+}
 
-      </div>
-
-    </div>
-  );
-};
-
-export default Jobs;

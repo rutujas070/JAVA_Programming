@@ -1,59 +1,77 @@
-import React from "react";
-
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
-import NotificationCard from "../components/NotificationCard";
+import { api } from "../../../api";
 
-const SNotifications = () => {
-  return (
-    <div className="student-page">
+export default function SNotifications() {
+    const [items, setItems] = useState([]);
+    const [msg, setMsg] = useState("");
 
-      <Header
-        title="Notifications"
-        description="Stay updated with your applications, interviews and achievements."
-      />
+    const load = async () => {
+        try {
+            setMsg("");
 
+            const data = await api.get("/candidate/notifications");
+            setItems(data);
+        } catch (error) {
+            console.error("Failed to load notifications:", error);
+            setItems([]);
+            setMsg(error?.message || "Failed to load notifications.");
+        }
+    };
 
-      <div className="student-notifications">
+    useEffect(() => {
+        load();
+    }, []);
 
-        <NotificationCard
-          icon="✅"
-          title="Application Shortlisted"
-          description="Your application for Java Developer has been shortlisted."
-          time="2 hours ago"
-        />
+    const read = async (id) => {
+        try {
+            await api.patch(`/candidate/notifications/${id}/read`);
+            await load();
+        } catch (error) {
+            console.error("Failed to mark notification as read:", error);
+            setMsg(error?.message || "Failed to mark notification as read.");
+        }
+    };
 
-        <NotificationCard
-          icon="📅"
-          title="Interview Scheduled"
-          description="Your AI interview is scheduled for 25 Aug at 11:00 AM."
-          time="5 hours ago"
-        />
+    return (
+        <div className="student-page">
+            <Header
+                title="Notifications"
+                description="Stay updated with applications, interviews and platform activity."
+            />
 
-        <NotificationCard
-          icon="⏰"
-          title="Interview Reminder"
-          description="Your interview starts tomorrow."
-          time="Yesterday"
-        />
+            {msg && <p>{msg}</p>}
 
-        <NotificationCard
-          icon="📊"
-          title="Test Result Available"
-          description="Your Java mock test result is now available."
-          time="2 days ago"
-        />
+            <div className="student-list">
+                {items.map((n) => (
+                    <div className="student-card" key={n.id}>
+                        <h3>{n.title}</h3>
 
-        <NotificationCard
-          icon="🏆"
-          title="Achievement Unlocked"
-          description="Congratulations! You completed 10 mock tests."
-          time="3 days ago"
-        />
+                        <p>{n.message}</p>
 
-      </div>
+                        <small>
+                            {n.createdAt
+                                ? new Date(n.createdAt).toLocaleString()
+                                : ""}
+                        </small>
 
-    </div>
-  );
-};
+                        {!n.readFlag && (
+                            <button
+                                className="student-outline-btn"
+                                onClick={() => read(n.id)}
+                            >
+                                Mark read
+                            </button>
+                        )}
+                    </div>
+                ))}
 
-export default SNotifications;
+                {!items.length && !msg && (
+                    <div className="student-card">
+                        <p>No notifications available.</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

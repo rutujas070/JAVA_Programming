@@ -1,103 +1,238 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
-import JobCard from "../components/JobCard";
+import { api } from "../../../api";
 
-const SJobs = () => {
-  return (
-    <div className="student-page">
+export default function SJobs() {
 
-      <Header
-        title="Find Jobs"
-        description="Search and discover jobs matching your skills."
-      />
+    const [jobs, setJobs] = useState([]);
+    const [q, setQ] = useState("");
+    const [msg, setMsg] = useState("");
 
+    // ============================================================
+    // LOAD JOBS
+    // ============================================================
 
-      {/* Search */}
+    const load = async () => {
 
-      <div className="job-search-section">
+        try {
 
-        <input
-          type="text"
-          placeholder="Search jobs, skills or companies..."
-        />
+            setMsg("");
 
-        <select>
-          <option>All Locations</option>
-          <option>Pune</option>
-          <option>Mumbai</option>
-          <option>Bangalore</option>
-        </select>
+            const url = q
+                ? `/candidate/jobs?q=${encodeURIComponent(q)}`
+                : "/candidate/jobs";
 
-        <select>
-          <option>All Job Types</option>
-          <option>Full Time</option>
-          <option>Part Time</option>
-          <option>Internship</option>
-        </select>
+            const data = await api.get(url);
 
-        <button className="student-primary-btn">
-          Search
-        </button>
+            setJobs(data);
 
-      </div>
+        } catch (error) {
+
+            console.error("Failed to load jobs:", error);
+
+            setJobs([]);
+
+            setMsg(
+                error?.message ||
+                "Failed to load jobs."
+            );
+        }
+    };
 
 
-      {/* Filters */}
+    // ============================================================
+    // INITIAL LOAD
+    // ============================================================
 
-      <div className="job-filter-row">
+    useEffect(() => {
 
-        <button className="filter-btn active">
-          All Jobs
-        </button>
+        load();
 
-        <button className="filter-btn">
-          Remote
-        </button>
-
-        <button className="filter-btn">
-          Fresher
-        </button>
-
-        <button className="filter-btn">
-          Saved
-        </button>
-
-      </div>
+    }, []);
 
 
-      {/* Jobs */}
+    // ============================================================
+    // APPLY FOR JOB
+    // ============================================================
 
-      <div className="student-job-grid">
+    const apply = async (id) => {
 
-        <JobCard
-          title="Java Developer"
-          company="Tech Solutions"
-          location="Pune"
-          salary="₹5 - 8 LPA"
-          experience="0 - 2 Years"
-        />
+        try {
 
-        <JobCard
-          title="React Developer"
-          company="Digital Labs"
-          location="Mumbai"
-          salary="₹4 - 7 LPA"
-          experience="0 - 1 Years"
-        />
+            setMsg("");
 
-        <JobCard
-          title="Flutter Developer"
-          company="AppWorks"
-          location="Remote"
-          salary="₹5 - 9 LPA"
-          experience="0 - 2 Years"
-        />
+            await api.post(
+                `/candidate/jobs/${id}/apply`,
+                {}
+            );
 
-      </div>
+            setMsg("Application submitted successfully.");
 
-    </div>
-  );
-};
+        } catch (error) {
 
-export default SJobs;
+            console.error(
+                "Failed to apply for job:",
+                error
+            );
+
+            setMsg(
+                error?.message ||
+                "Failed to submit application."
+            );
+        }
+    };
+
+
+    // ============================================================
+    // SEARCH
+    // ============================================================
+
+    const searchJobs = async () => {
+        await load();
+    };
+
+
+    return (
+        <div className="student-page">
+
+            <Header
+                title="Find Jobs"
+                description="Search and discover jobs matching your skills."
+            />
+
+            {/* ====================================================
+                SEARCH
+            ==================================================== */}
+
+            <div className="job-search-section">
+
+                <input
+                    value={q}
+                    onChange={(e) =>
+                        setQ(e.target.value)
+                    }
+                    placeholder="Search jobs, skills or companies..."
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                            searchJobs();
+                        }
+                    }}
+                />
+
+                <button
+                    className="student-primary-btn"
+                    onClick={searchJobs}
+                >
+                    Search
+                </button>
+
+            </div>
+
+
+            {/* ====================================================
+                MESSAGE
+            ==================================================== */}
+
+            {msg && (
+                <p>
+                    {msg}
+                </p>
+            )}
+
+
+            {/* ====================================================
+                JOB GRID
+            ==================================================== */}
+
+            <div className="student-job-grid">
+
+                {jobs.map((j) => (
+
+                    <div
+                        className="student-job-card"
+                        key={j.id}
+                    >
+
+                        <div className="job-card-top">
+
+                            <div className="company-logo">
+                                {j.company
+                                    ? j.company.charAt(0).toUpperCase()
+                                    : "C"}
+                            </div>
+
+                            <div>
+
+                                <h3>
+                                    {j.title}
+                                </h3>
+
+                                <p>
+                                    {j.company}
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        {/* ====================================================
+                            JOB DETAILS
+                        ==================================================== */}
+
+                        <div className="job-details">
+
+                            <span>
+                                📍 {j.location || "Location not specified"}
+                            </span>
+
+                            <span>
+                                💰 {j.salary || "Salary not specified"}
+                            </span>
+
+                            <span>
+                                🎯 {j.experience || "Experience not specified"}
+                            </span>
+
+                        </div>
+
+
+                        {/* ====================================================
+                            ACTIONS
+                        ==================================================== */}
+
+                        <div className="job-card-actions">
+
+                            <button
+                                className="student-primary-btn"
+                                onClick={() =>
+                                    apply(j.id)
+                                }
+                            >
+                                Apply Now
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                ))}
+
+            </div>
+
+
+            {/* ====================================================
+                EMPTY STATE
+            ==================================================== */}
+
+            {!jobs.length && (
+                <p>
+                    No active jobs found.
+                </p>
+            )}
+
+        </div>
+    );
+}
+

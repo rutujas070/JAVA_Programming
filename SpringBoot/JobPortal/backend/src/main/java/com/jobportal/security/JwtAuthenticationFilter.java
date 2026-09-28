@@ -1,175 +1,104 @@
 package com.jobportal.security;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-
-import org.springframework.security.core.context.SecurityContextHolder;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
 
 import org.springframework.stereotype.Component;
-
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.io.IOException;
 import java.util.List;
 
 @Component
-public class JwtAuthenticationFilter
-        extends OncePerRequestFilter {
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+ private final JwtService jwt;
 
-    private final JwtService jwtService;
+ public JwtAuthenticationFilter(JwtService j) {
+  this.jwt = j;
+ }
 
+ @Override
+ protected void doFilterInternal(
+         HttpServletRequest req,
+         HttpServletResponse res,
+         FilterChain chain
+ ) throws ServletException, IOException {
 
-    public JwtAuthenticationFilter(
-            JwtService jwtService
-    ) {
+  String header = req.getHeader("Authorization");
 
-        this.jwtService = jwtService;
+  if (header != null && header.startsWith("Bearer ")) {
+
+   try {
+    String token = header.substring(7);
+
+    if (jwt.isTokenValid(token)) {
+
+     String email = jwt.extractEmail(token);
+     String role = jwt.extractRole(token);
+
+     System.out.println("JWT EMAIL = " + email);
+     System.out.println("JWT ROLE = " + role);
+
+     if (email != null &&
+             role != null &&
+             SecurityContextHolder
+                     .getContext()
+                     .getAuthentication() == null) {
+
+      String authority = role.startsWith("ROLE_")
+              ? role
+              : "ROLE_" + role;
+
+      System.out.println(
+              "JWT AUTHORITY = " + authority
+      );
+
+      UsernamePasswordAuthenticationToken authentication =
+              new UsernamePasswordAuthenticationToken(
+                      email,
+                      null,
+                      List.of(
+                              new SimpleGrantedAuthority(
+                                      authority
+                              )
+                      )
+              );
+
+      SecurityContextHolder
+              .getContext()
+              .setAuthentication(authentication);
+     }
     }
 
+   } catch (Exception e) {
+    e.printStackTrace();
+   }
+  }
+  System.out.println("REQUEST = " + req.getMethod() + " " + req.getRequestURI());
+  chain.doFilter(req, res);
+  var auth = SecurityContextHolder
+          .getContext()
+          .getAuthentication();
 
-    @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain
-    )
-            throws ServletException, IOException {
+  System.out.println("===== SECURITY DEBUG =====");
+  System.out.println("REQUEST = " +
+          req.getMethod() + " " + req.getRequestURI());
 
+  System.out.println("AUTH = " + auth);
 
-        // =================================================
-        // GET AUTHORIZATION HEADER
-        // =================================================
+  if (auth != null) {
+   System.out.println("AUTH NAME = " + auth.getName());
+   System.out.println("AUTH AUTHORITIES = " +
+           auth.getAuthorities());
+   System.out.println("AUTHENTICATED = " +
+           auth.isAuthenticated());
+  }
 
-        String authHeader =
-                request.getHeader(
-                        "Authorization"
-                );
-
-
-        // =================================================
-        // CHECK BEARER TOKEN
-        // =================================================
-
-        if (
-                authHeader == null
-                        ||
-                        !authHeader.startsWith("Bearer ")
-        ) {
-
-            filterChain.doFilter(
-                    request,
-                    response
-            );
-
-            return;
-        }
-
-
-        // =================================================
-        // EXTRACT TOKEN
-        // =================================================
-
-        String token =
-                authHeader.substring(7);
-
-
-        try {
-
-            // =============================================
-            // EXTRACT EMAIL
-            // =============================================
-
-            String email =
-                    jwtService.extractEmail(
-                            token
-                    );
-
-
-            // =============================================
-            // EXTRACT ROLE
-            // =============================================
-
-            String role =
-                    jwtService.extractRole(
-                            token
-                    );
-
-
-            // =============================================
-            // CHECK IF USER ALREADY AUTHENTICATED
-            // =============================================
-
-            if (
-                    email != null
-                            &&
-                            SecurityContextHolder
-                                    .getContext()
-                                    .getAuthentication()
-                                    == null
-            ) {
-
-
-                // =========================================
-                // CREATE AUTHORITY
-                // =========================================
-
-                SimpleGrantedAuthority authority =
-                        new SimpleGrantedAuthority(
-                                "ROLE_" + role
-                        );
-
-
-                // =========================================
-                // CREATE AUTHENTICATION
-                // =========================================
-
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-
-                                email,
-
-                                null,
-
-                                List.of(authority)
-
-                        );
-
-
-                // =========================================
-                // STORE AUTHENTICATION
-                // =========================================
-
-                SecurityContextHolder
-                        .getContext()
-                        .setAuthentication(
-                                authentication
-                        );
-            }
-
-
-        } catch (Exception e) {
-
-            System.out.println(
-                    "Invalid JWT token"
-            );
-        }
-
-
-        // =================================================
-        // CONTINUE FILTER CHAIN
-        // =================================================
-
-        filterChain.doFilter(
-                request,
-                response
-        );
-    }
+  System.out.println("==========================");
+ }
 }

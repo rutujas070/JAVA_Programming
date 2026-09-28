@@ -1,266 +1,187 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
+import { api } from "../../../api";
 
-const Reports = () => {
+export default function Reports() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState("");
 
-  return (
-    <div className="admin-page">
+    const load = async () => {
+        try {
+            setLoading(true);
+            setMessage("");
 
-      <Header
-        title="Reports & Analytics"
-        description="View recruitment platform statistics and performance."
-      />
+            const data = await api.get("/admin/reports");
 
+            console.log("Reports API response:", data);
 
-      {/* Main Report Statistics */}
+            setItems(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error("Failed to load reports:", error);
 
-      <div className="admin-stats-grid">
+            setItems([]);
+            setMessage(
+                error?.message || "Failed to load reports."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
-        <div className="admin-report-card">
-          <span>Total Candidates</span>
-          <strong>2,458</strong>
-        </div>
+    useEffect(() => {
+        load();
+    }, []);
 
-        <div className="admin-report-card">
-          <span>Hired Candidates</span>
-          <strong>486</strong>
-        </div>
+    const close = async (id) => {
+        try {
+            setMessage("");
 
-        <div className="admin-report-card">
-          <span>Rejected Candidates</span>
-          <strong>1,124</strong>
-        </div>
+            await api.patch(
+                `/admin/reports/${id}?status=RESOLVED`
+            );
 
-        <div className="admin-report-card">
-          <span>Total Recruiters</span>
-          <strong>186</strong>
-        </div>
+            await load();
+        } catch (error) {
+            console.error("Failed to resolve report:", error);
 
-        <div className="admin-report-card">
-          <span>Total Jobs</span>
-          <strong>842</strong>
-        </div>
+            setMessage(
+                error?.message || "Failed to resolve report."
+            );
+        }
+    };
 
-        <div className="admin-report-card">
-          <span>Total Applications</span>
-          <strong>8,642</strong>
-        </div>
+    return (
+        <div className="admin-page">
 
-        <div className="admin-report-card">
-          <span>AI Interviews</span>
-          <strong>1,284</strong>
-        </div>
+            <Header
+                title="Reports"
+                description="Review reported jobs and resolve issues."
+            />
 
-        <div className="admin-report-card">
-          <span>Interviews</span>
-          <strong>624</strong>
-        </div>
+            {message && (
+                <div className="admin-error-message">
+                    {message}
+                </div>
+            )}
 
-        <div className="admin-report-card">
-          <span>Tests Completed</span>
-          <strong>3,421</strong>
-        </div>
+            <div className="admin-table-card">
 
-      </div>
+                <div className="admin-table-wrapper">
 
+                    <table className="admin-table">
 
-      {/* Candidate Report */}
+                        <thead>
+                            <tr>
+                                <th>Job</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
-      <div className="admin-content-grid">
+                        <tbody>
 
-        <div className="admin-card">
+                            {loading ? (
+                                <tr>
+                                    <td
+                                        colSpan="4"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        Loading reports...
+                                    </td>
+                                </tr>
+                            ) : items.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan="4"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        No reports found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                items.map((r) => {
 
-          <div className="admin-card-header">
+                                    const jobTitle =
+                                        r?.job?.title || "-";
 
-            <div>
-              <h2>Candidate Report</h2>
+                                    const reason =
+                                        r?.reason || "-";
 
-              <p>
-                Candidate hiring statistics
-              </p>
+                                    const status =
+                                        r?.status || "-";
+
+                                    const isOpen =
+                                        status.toUpperCase() ===
+                                        "OPEN";
+
+                                    return (
+                                        <tr key={r.id}>
+
+                                            <td>
+                                                <strong>
+                                                    {jobTitle}
+                                                </strong>
+                                            </td>
+
+                                            <td>
+                                                {reason}
+                                            </td>
+
+                                            <td>
+                                                <span
+                                                    className={
+                                                        isOpen
+                                                            ? "admin-status report-open"
+                                                            : "admin-status report-resolved"
+                                                    }
+                                                >
+                                                    {status}
+                                                </span>
+                                            </td>
+
+                                            <td>
+
+                                                {isOpen ? (
+                                                    <button
+                                                        type="button"
+                                                        className="resolve-btn"
+                                                        onClick={() =>
+                                                            close(r.id)
+                                                        }
+                                                    >
+                                                        Resolve
+                                                    </button>
+                                                ) : (
+                                                    <span className="resolved-text">
+                                                        Resolved
+                                                    </span>
+                                                )}
+
+                                            </td>
+
+                                        </tr>
+                                    );
+                                })
+                            )}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
             </div>
-
-          </div>
-
-
-          <div className="admin-report-list">
-
-            <div>
-              <span>Total Candidates</span>
-              <strong>2,458</strong>
-            </div>
-
-            <div>
-              <span>Hired</span>
-              <strong className="success">
-                486
-              </strong>
-            </div>
-
-            <div>
-              <span>Rejected</span>
-              <strong className="danger">
-                1,124
-              </strong>
-            </div>
-
-            <div>
-              <span>Currently Active</span>
-              <strong>
-                2,214
-              </strong>
-            </div>
-
-          </div>
-
-        </div>
-
-
-        {/* Job Report */}
-
-        <div className="admin-card">
-
-          <div className="admin-card-header">
-
-            <div>
-              <h2>Job Report</h2>
-
-              <p>
-                Job platform statistics
-              </p>
-            </div>
-
-          </div>
-
-
-          <div className="admin-report-list">
-
-            <div>
-              <span>Total Jobs</span>
-              <strong>842</strong>
-            </div>
-
-            <div>
-              <span>Approved</span>
-              <strong className="success">
-                764
-              </strong>
-            </div>
-
-            <div>
-              <span>Pending</span>
-              <strong className="warning">
-                54
-              </strong>
-            </div>
-
-            <div>
-              <span>Reported</span>
-              <strong className="danger">
-                24
-              </strong>
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      {/* Interview & Test */}
-
-      <div className="admin-card">
-
-        <div className="admin-card-header">
-
-          <div>
-            <h2>Interview & Test Analytics</h2>
-
-            <p>
-              Performance overview
-            </p>
-          </div>
 
         </div>
+    );
+}
 
-
-        <div className="admin-analysis-grid">
-
-          <div className="admin-analysis-item">
-
-            <span>
-              AI Interviews
-            </span>
-
-            <strong>
-              1,284
-            </strong>
-
-            <div className="admin-progress">
-              <span style={{ width: "78%" }}></span>
-            </div>
-
-          </div>
-
-
-          <div className="admin-analysis-item">
-
-            <span>
-              Interviews
-            </span>
-
-            <strong>
-              624
-            </strong>
-
-            <div className="admin-progress">
-              <span style={{ width: "56%" }}></span>
-            </div>
-
-          </div>
-
-
-          <div className="admin-analysis-item">
-
-            <span>
-              Tests Completed
-            </span>
-
-            <strong>
-              3,421
-            </strong>
-
-            <div className="admin-progress">
-              <span style={{ width: "88%" }}></span>
-            </div>
-
-          </div>
-
-
-          <div className="admin-analysis-item">
-
-            <span>
-              Applications
-            </span>
-
-            <strong>
-              8,642
-            </strong>
-
-            <div className="admin-progress">
-              <span style={{ width: "94%" }}></span>
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-  );
-};
-
-export default Reports;

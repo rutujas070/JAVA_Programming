@@ -1,201 +1,223 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
+import { api } from "../../../api";
 
-const Candidates = () => {
+export default function Candidates() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState("");
 
-  const candidates = [
-    {
-      id: 1,
-      name: "Rutuja Shinde",
-      email: "rutuja@gmail.com",
-      role: "Java Developer",
-      status: "Active"
-    },
-    {
-      id: 2,
-      name: "Amit Patil",
-      email: "amit@gmail.com",
-      role: "React Developer",
-      status: "Active"
-    },
-    {
-      id: 3,
-      name: "Sneha Joshi",
-      email: "sneha@gmail.com",
-      role: "Data Analyst",
-      status: "Inactive"
-    },
-    {
-      id: 4,
-      name: "Rahul More",
-      email: "rahul@gmail.com",
-      role: "Flutter Developer",
-      status: "Active"
-    }
-  ];
+    const load = async () => {
+        try {
+            setLoading(true);
+            setMessage("");
 
+            const data = await api.get("/admin/candidates");
 
-  return (
-    <div className="admin-page">
+            console.log("Candidates API response:", data);
 
-      <Header
-        title="Candidate Management"
-        description="View and manage registered candidates."
-      />
+            setItems(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error("Failed to load candidates:", error);
 
+            setItems([]);
+            setMessage(
+                error?.message || "Failed to load candidates."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
-      {/* Statistics */}
+    useEffect(() => {
+        load();
+    }, []);
 
-      <div className="admin-small-stats">
+    const toggle = async (id, enabled) => {
+        try {
+            setMessage("");
 
-        <div>
-          <span>Total Candidates</span>
-          <strong>2,458</strong>
-        </div>
+            await api.patch(
+                `/admin/users/${id}/status?enabled=${enabled}`
+            );
 
-        <div>
-          <span>Active Candidates</span>
-          <strong>2,214</strong>
-        </div>
+            await load();
+        } catch (error) {
+            console.error("Failed to change candidate status:", error);
 
-        <div>
-          <span>Inactive Candidates</span>
-          <strong>244</strong>
-        </div>
+            setMessage(
+                error?.message || "Failed to change candidate status."
+            );
+        }
+    };
 
-      </div>
+    const del = async (id) => {
+        const confirmed = window.confirm("Delete candidate?");
 
+        if (!confirmed) {
+            return;
+        }
 
-      {/* Toolbar */}
+        try {
+            setMessage("");
 
-      <div className="admin-toolbar">
+            await api.del(`/admin/users/${id}`);
 
-        <input
-          type="text"
-          placeholder="Search candidate..."
-        />
+            await load();
+        } catch (error) {
+            console.error("Failed to delete candidate:", error);
 
-        <select>
-          <option>All Status</option>
-          <option>Active</option>
-          <option>Inactive</option>
-        </select>
+            setMessage(
+                error?.message || "Failed to delete candidate."
+            );
+        }
+    };
 
-        <button className="admin-primary-btn">
-          Export
-        </button>
+    return (
+        <div className="admin-page">
 
-      </div>
+            <Header
+                title="Candidate Management"
+                description="View and manage registered candidates."
+            />
 
+            <div className="admin-table-card">
 
-      {/* Table */}
-
-      <div className="admin-table-card">
-
-        <div className="admin-table-wrapper">
-
-          <table className="admin-table">
-
-            <thead>
-
-              <tr>
-                <th>Candidate</th>
-                <th>Email</th>
-                <th>Preferred Role</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              {candidates.map((candidate) => (
-
-                <tr key={candidate.id}>
-
-                  <td>
-
-                    <div className="admin-user-cell">
-
-                      <div className="admin-user-avatar">
-                        {candidate.name
-                          .substring(0, 2)
-                          .toUpperCase()}
-                      </div>
-
-                      <strong>
-                        {candidate.name}
-                      </strong>
-
+                {message && (
+                    <div className="admin-error-message">
+                        {message}
                     </div>
+                )}
 
-                  </td>
+                <div className="admin-table-wrapper">
 
+                    <table className="admin-table">
 
-                  <td>
-                    {candidate.email}
-                  </td>
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
+                        <tbody>
 
-                  <td>
-                    {candidate.role}
-                  </td>
+                            {loading ? (
+                                <tr>
+                                    <td
+                                        colSpan="4"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        Loading candidates...
+                                    </td>
+                                </tr>
+                            ) : items.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan="4"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        No candidates found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                items.map((u) => {
 
+                                    const name = u?.name || "Unknown";
+                                    const email = u?.email || "-";
+                                    const enabled = Boolean(u?.enabled);
 
-                  <td>
+                                    return (
+                                        <tr key={u.id}>
 
-                    <span
-                      className={
-                        candidate.status === "Active"
-                          ? "admin-status active"
-                          : "admin-status inactive"
-                      }
-                    >
-                      {candidate.status}
-                    </span>
+                                            <td>
+                                                <div className="admin-user-cell">
 
-                  </td>
+                                                    <div className="admin-user-avatar">
+                                                        {name
+                                                            .slice(0, 2)
+                                                            .toUpperCase()}
+                                                    </div>
 
+                                                    <strong>
+                                                        {name}
+                                                    </strong>
 
-                  <td>
+                                                </div>
+                                            </td>
 
-                    <div className="admin-action-buttons">
+                                            <td>
+                                                {email}
+                                            </td>
 
-                      <button className="view">
-                        View
-                      </button>
+                                            <td>
+                                                <span
+                                                    className={
+                                                        enabled
+                                                            ? "admin-status active"
+                                                            : "admin-status inactive"
+                                                    }
+                                                >
+                                                    {enabled
+                                                        ? "Active"
+                                                        : "Inactive"}
+                                                </span>
+                                            </td>
 
-                      <button className="edit">
-                        {candidate.status === "Active"
-                          ? "Deactivate"
-                          : "Activate"}
-                      </button>
+                                            <td>
+                                                <div className="admin-action-buttons">
 
-                      <button className="delete">
-                        Delete
-                      </button>
+                                                    <button
+                                                        type="button"
+                                                        className="edit"
+                                                        onClick={() =>
+                                                            toggle(
+                                                                u.id,
+                                                                !enabled
+                                                            )
+                                                        }
+                                                    >
+                                                        {enabled
+                                                            ? "Deactivate"
+                                                            : "Activate"}
+                                                    </button>
 
-                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="delete"
+                                                        onClick={() =>
+                                                            del(u.id)
+                                                        }
+                                                    >
+                                                        Delete
+                                                    </button>
 
-                  </td>
+                                                </div>
+                                            </td>
 
-                </tr>
+                                        </tr>
+                                    );
+                                })
+                            )}
 
-              ))}
+                        </tbody>
 
-            </tbody>
+                    </table>
 
-          </table>
+                </div>
+
+            </div>
 
         </div>
+    );
+}
 
-      </div>
-
-    </div>
-  );
-};
-
-export default Candidates;

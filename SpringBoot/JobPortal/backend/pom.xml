@@ -9,9 +9,9 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.backend</groupId>
-    <artifactId>backend</artifactId>
+    <artifactId>job-portal-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>backend</name>
+    <name>job-portal-backend</name>
     <description>backend</description>
     <url/>
     <licenses>

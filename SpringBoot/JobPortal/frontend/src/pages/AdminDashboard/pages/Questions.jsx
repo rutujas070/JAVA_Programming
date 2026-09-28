@@ -1,233 +1,360 @@
-import React from "react";
 
+import React, { useEffect, useState } from "react";
 import Header from "../components/Header";
+import { api } from "../../../api";
 
-const Questions = () => {
+export default function Questions() {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState("");
 
-  const questions = [
-    {
-      id: 1,
-      question: "What is inheritance in Java?",
-      category: "Java",
-      topic: "OOP",
-      difficulty: "Easy"
-    },
-    {
-      id: 2,
-      question: "What is React useEffect?",
-      category: "React",
-      topic: "Hooks",
-      difficulty: "Medium"
-    },
-    {
-      id: 3,
-      question: "Explain REST API.",
-      category: "Backend",
-      topic: "API",
-      difficulty: "Easy"
-    },
-    {
-      id: 4,
-      question: "What is JWT authentication?",
-      category: "Security",
-      topic: "Authentication",
-      difficulty: "Hard"
-    }
-  ];
+    const [q, setQ] = useState({
+        category: "Java",
+        topic: "",
+        difficulty: "Beginner",
+        questionText: "",
+        answer: "",
+        marks: 10
+    });
 
+    const load = async () => {
+        try {
+            setLoading(true);
+            setMessage("");
 
-  return (
-    <div className="admin-page">
+            const data = await api.get("/admin/questions");
 
-      <Header
-        title="Question Management"
-        description="Manage categories and interview/test questions."
-      />
+            console.log("Questions API response:", data);
 
+            setItems(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error("Failed to load questions:", error);
 
-      {/* Top actions */}
+            setItems([]);
+            setMessage(
+                error?.message || "Failed to load questions."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
-      <div className="admin-question-actions">
+    useEffect(() => {
+        load();
+    }, []);
 
-        <button className="admin-primary-btn">
-          + Add Category
-        </button>
+    const add = async (e) => {
+        e.preventDefault();
 
-        <button className="admin-primary-btn">
-          + Add Question
-        </button>
+        try {
+            setMessage("");
 
-      </div>
+            await api.post("/admin/questions", q);
 
+            setQ({
+                ...q,
+                questionText: "",
+                answer: ""
+            });
 
-      {/* Categories */}
+            await load();
+        } catch (error) {
+            console.error("Failed to add question:", error);
 
-      <div className="admin-card">
+            setMessage(
+                error?.message || "Failed to add question."
+            );
+        }
+    };
 
-        <div className="admin-card-header">
+    const del = async (id) => {
+        const confirmed = window.confirm(
+            "Delete this question?"
+        );
 
-          <div>
-            <h2>Categories</h2>
+        if (!confirmed) {
+            return;
+        }
 
-            <p>
-              Manage question categories
-            </p>
-          </div>
+        try {
+            setMessage("");
 
-        </div>
+            await api.del(`/admin/questions/${id}`);
 
+            await load();
+        } catch (error) {
+            console.error("Failed to delete question:", error);
 
-        <div className="admin-category-grid">
+            setMessage(
+                error?.message || "Failed to delete question."
+            );
+        }
+    };
 
-          <div className="admin-category">
-            <strong>Java</strong>
-            <span>124 Questions</span>
-          </div>
+    return (
+        <div className="admin-page">
 
-          <div className="admin-category">
-            <strong>React</strong>
-            <span>96 Questions</span>
-          </div>
+            <Header
+                title="Question Management"
+                description="Create and manage interview questions."
+            />
 
-          <div className="admin-category">
-            <strong>Spring Boot</strong>
-            <span>88 Questions</span>
-          </div>
+            {message && (
+                <div className="admin-error-message">
+                    {message}
+                </div>
+            )}
 
-          <div className="admin-category">
-            <strong>Python</strong>
-            <span>74 Questions</span>
-          </div>
+            {/* Add Question */}
+            <div className="admin-card">
 
-          <div className="admin-category">
-            <strong>Database</strong>
-            <span>65 Questions</span>
-          </div>
+                <form onSubmit={add}>
 
-          <div className="admin-category">
-            <strong>Security</strong>
-            <span>52 Questions</span>
-          </div>
+                    <div className="admin-form-grid">
 
-        </div>
+                        <div className="admin-form-group">
+                            <label>Category</label>
 
-      </div>
+                            <select
+                                value={q.category}
+                                onChange={(e) =>
+                                    setQ({
+                                        ...q,
+                                        category: e.target.value
+                                    })
+                                }
+                            >
+                                <option value="Java">
+                                    Java
+                                </option>
 
+                                <option value="DSA">
+                                    DSA
+                                </option>
 
-      {/* Question Filters */}
+                                <option value="DBMS">
+                                    DBMS
+                                </option>
 
-      <div className="admin-toolbar">
+                                <option value="Operating Systems">
+                                    Operating Systems
+                                </option>
 
-        <input
-          type="text"
-          placeholder="Search question..."
-        />
+                                <option value="Computer Networks">
+                                    Computer Networks
+                                </option>
 
-        <select>
-          <option>All Categories</option>
-          <option>Java</option>
-          <option>React</option>
-          <option>Spring Boot</option>
-          <option>Python</option>
-        </select>
+                                <option value="Web Development">
+                                    Web Development
+                                </option>
 
-        <select>
-          <option>All Difficulty</option>
-          <option>Easy</option>
-          <option>Medium</option>
-          <option>Hard</option>
-        </select>
+                                <option value="Flutter">
+                                    Flutter
+                                </option>
+                            </select>
+                        </div>
 
-      </div>
+                        <div className="admin-form-group">
+                            <label>Topic</label>
 
+                            <input
+                                type="text"
+                                placeholder="e.g. OOP, Arrays, SQL"
+                                value={q.topic}
+                                onChange={(e) =>
+                                    setQ({
+                                        ...q,
+                                        topic: e.target.value
+                                    })
+                                }
+                            />
+                        </div>
 
-      {/* Questions */}
+                        <div className="admin-form-group">
+                            <label>Difficulty</label>
 
-      <div className="admin-table-card">
+                            <select
+                                value={q.difficulty}
+                                onChange={(e) =>
+                                    setQ({
+                                        ...q,
+                                        difficulty: e.target.value
+                                    })
+                                }
+                            >
+                                <option value="Beginner">
+                                    Beginner
+                                </option>
 
-        <div className="admin-table-wrapper">
+                                <option value="Intermediate">
+                                    Intermediate
+                                </option>
 
-          <table className="admin-table">
+                                <option value="Advanced">
+                                    Advanced
+                                </option>
+                            </select>
+                        </div>
 
-            <thead>
+                        <div className="admin-form-group">
+                            <label>Marks</label>
 
-              <tr>
-                <th>Question</th>
-                <th>Category</th>
-                <th>Topic</th>
-                <th>Difficulty</th>
-                <th>Action</th>
-              </tr>
+                            <input
+                                type="number"
+                                min="1"
+                                value={q.marks}
+                                onChange={(e) =>
+                                    setQ({
+                                        ...q,
+                                        marks: Number(e.target.value)
+                                    })
+                                }
+                            />
+                        </div>
 
-            </thead>
+                        <div className="admin-form-group admin-form-full">
+                            <label>Question</label>
 
+                            <textarea
+                                placeholder="Enter interview question"
+                                value={q.questionText}
+                                onChange={(e) =>
+                                    setQ({
+                                        ...q,
+                                        questionText: e.target.value
+                                    })
+                                }
+                                required
+                                rows="4"
+                            />
+                        </div>
 
-            <tbody>
+                        <div className="admin-form-group admin-form-full">
+                            <label>Answer</label>
 
-              {questions.map((item) => (
-
-                <tr key={item.id}>
-
-                  <td>
-                    <strong className="admin-question-text">
-                      {item.question}
-                    </strong>
-                  </td>
-
-                  <td>
-                    {item.category}
-                  </td>
-
-                  <td>
-                    {item.topic}
-                  </td>
-
-                  <td>
-
-                    <span
-                      className={
-                        item.difficulty === "Easy"
-                          ? "admin-difficulty easy"
-                          : item.difficulty === "Medium"
-                          ? "admin-difficulty medium"
-                          : "admin-difficulty hard"
-                      }
-                    >
-                      {item.difficulty}
-                    </span>
-
-                  </td>
-
-                  <td>
-
-                    <div className="admin-action-buttons">
-
-                      <button className="edit">
-                        Edit
-                      </button>
-
-                      <button className="delete">
-                        Delete
-                      </button>
+                            <textarea
+                                placeholder="Enter correct answer"
+                                value={q.answer}
+                                onChange={(e) =>
+                                    setQ({
+                                        ...q,
+                                        answer: e.target.value
+                                    })
+                                }
+                                rows="4"
+                            />
+                        </div>
 
                     </div>
 
-                  </td>
+                    <button
+                        type="submit"
+                        className="admin-primary-btn"
+                    >
+                        Add Question
+                    </button>
 
-                </tr>
+                </form>
 
-              ))}
+            </div>
 
-            </tbody>
+            {/* Questions Table */}
+            <div className="admin-table-card">
 
-          </table>
+                <div className="admin-table-wrapper">
+
+                    <table className="admin-table">
+
+                        <thead>
+                            <tr>
+                                <th>Question</th>
+                                <th>Category</th>
+                                <th>Topic</th>
+                                <th>Difficulty</th>
+                                <th>Marks</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {loading ? (
+                                <tr>
+                                    <td
+                                        colSpan="6"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        Loading questions...
+                                    </td>
+                                </tr>
+                            ) : items.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan="6"
+                                        style={{
+                                            textAlign: "center",
+                                            padding: "30px"
+                                        }}
+                                    >
+                                        No questions found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                items.map((x) => (
+                                    <tr key={x.id}>
+
+                                        <td>
+                                            {x.questionText || "-"}
+                                        </td>
+
+                                        <td>
+                                            {x.category || "-"}
+                                        </td>
+
+                                        <td>
+                                            {x.topic || "-"}
+                                        </td>
+
+                                        <td>
+                                            {x.difficulty || "-"}
+                                        </td>
+
+                                        <td>
+                                            {x.marks ?? "-"}
+                                        </td>
+
+                                        <td>
+                                            <div className="admin-action-buttons">
+
+                                                <button
+                                                    type="button"
+                                                    className="delete"
+                                                    onClick={() =>
+                                                        del(x.id)
+                                                    }
+                                                >
+                                                    Delete
+                                                </button>
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                ))
+                            )}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
 
         </div>
+    );
+}
 
-      </div>
-
-    </div>
-  );
-};
-
-export default Questions;

@@ -16,7 +16,7 @@ public class CandidateProfileUpdateRequest {
 
     private String preferredJobRole;
 
-    private String summary;
+    private String summary;   private String profilePhoto;
 
     private List<SkillRequest> skills;
 

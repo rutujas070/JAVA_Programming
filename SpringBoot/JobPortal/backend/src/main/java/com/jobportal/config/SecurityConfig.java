@@ -1,106 +1,64 @@
+//package com.jobportal.config;
+//import com.jobportal.security.JwtAuthenticationFilter; import org.springframework.context.annotation.*; import org.springframework.security.config.annotation.web.builders.HttpSecurity; import org.springframework.security.config.http.SessionCreationPolicy; import org.springframework.security.web.*; import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+//@Configuration public class SecurityConfig {
+// private final JwtAuthenticationFilter jwt; public SecurityConfig(JwtAuthenticationFilter j){jwt=j;}
+// @Bean SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{return http.csrf(c->c.disable()).cors(c->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(a->a.requestMatchers("/api/auth/**","/uploads/**").permitAll().requestMatchers("/api/candidate/**").hasRole("CANDIDATE").requestMatchers("/api/recruiter/**").hasRole("RECRUITER").requestMatchers("/api/admin/**").hasRole("ADMIN").anyRequest().authenticated()).addFilterBefore(jwt,UsernamePasswordAuthenticationFilter.class).build();}
+//}
+
 package com.jobportal.config;
 
 import com.jobportal.security.JwtAuthenticationFilter;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
+import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-
-import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.*;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.core.Authentication;
 
 @Configuration
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+ private final JwtAuthenticationFilter jwt;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter
-    ) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-    }
+ public SecurityConfig(JwtAuthenticationFilter j) {
+  this.jwt = j;
+ }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
-    ) throws Exception {
+ @Bean
+ SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http
+  return http
+          .csrf(c -> c.disable())
+          .cors(c -> {})
+          .sessionManagement(s ->
+                  s.sessionCreationPolicy(
+                          SessionCreationPolicy.STATELESS
+                  )
+          )
+          .authorizeHttpRequests(a -> a
 
-                // =============================================
-                // CSRF
-                // =============================================
+                  .requestMatchers(
+                          "/api/auth/**",
+                          "/uploads/**"
+                  ).permitAll()
 
-                .csrf(
-                        csrf -> csrf.disable()
-                )
+                  .requestMatchers("/api/candidate/**")
+                  .hasRole("CANDIDATE")
 
-                // =============================================
-                // CORS
-                // =============================================
+                  .requestMatchers("/api/recruiter/**")
+                  .hasRole("RECRUITER")
 
-                .cors(
-                        cors -> {}
-                )
+                  .requestMatchers("/api/admin/**")
+                  .hasRole("ADMIN")
 
-                // =============================================
-                // SESSION
-                // =============================================
-
-                .sessionManagement(
-                        session ->
-                                session.sessionCreationPolicy(
-                                        SessionCreationPolicy.STATELESS
-                                )
-                )
-
-                // =============================================
-                // AUTHORIZATION
-                // =============================================
-
-                .authorizeHttpRequests(
-                        auth -> auth
-
-                                // PUBLIC
-                                .requestMatchers(
-                                        "/api/auth/**"
-                                )
-                                .permitAll()
-
-                                // CANDIDATE
-                                .requestMatchers(
-                                        "/api/candidate/**"
-                                )
-                                .hasRole("CANDIDATE")
-
-                                // RECRUITER
-                                .requestMatchers(
-                                        "/api/recruiter/**"
-                                )
-                                .hasRole("RECRUITER")
-
-                                // ADMIN
-                                .requestMatchers(
-                                        "/api/admin/**"
-                                )
-                                .hasRole("ADMIN")
-
-                                // EVERYTHING ELSE
-                                .anyRequest()
-                                .authenticated()
-                );
-
-        // =============================================
-        // JWT FILTER
-        // =============================================
-
-        http.addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
-        );
-
-        return http.build();
-    }
+                  .anyRequest()
+                  .authenticated()
+          )
+          .addFilterBefore(
+                  jwt,
+                  UsernamePasswordAuthenticationFilter.class
+          )
+          .build();
+ }
 }

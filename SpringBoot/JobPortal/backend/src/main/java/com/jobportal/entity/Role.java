@@ -1,6 +1,2 @@
 package com.jobportal.entity;
-
-public enum Role {
-    CANDIDATE,
-    RECRUITER
-}
+public enum Role { CANDIDATE, RECRUITER }
